@@ -17,7 +17,7 @@ import torch
 from scripts_test_support import import_script, write_sine_wav
 
 from irodori_tts.codec import DACVAECodec
-from irodori_tts.inference_runtime import default_runtime_device
+from irodori_tts.devices import default_runtime_device
 from irodori_tts.reference import load_reference_latents
 
 encode_ref_latent = import_script("encode_ref_latent")

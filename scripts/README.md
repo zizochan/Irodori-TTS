@@ -7,7 +7,7 @@
 | ファイル | 役割 |
 |---|---|
 | `encode_ref_latent.py` | reference audio（wav / mp3 など）1 ファイルを、`infer.py --ref-latent` / `--ref-latents` で使える `.pt` に変換する |
-| `batch_encode_ref_latents.py` | フォルダ内の mp3 / wav をまとめて `.pt` に変換する。コーデックは 1 回だけロードして使い回す。変換処理は `encode_ref_latent.encode_reference()` を共有する |
+| `batch_encode_ref_latents.py` | フォルダ内の mp3 / wav をまとめて `.pt` に変換する。コーデックは 1 回だけロードして使い回す。変換処理は `encode_ref_latent.encode_reference()` を共有する。出力名が重なるファイル（`voice.wav` と `voice.mp3` など）は先頭の 1 つだけ変換する。失敗が 1 件でもあれば終了コード 1 で終わる |
 
 ```sh
 # 1 ファイル
@@ -30,9 +30,9 @@ uv run --no-sync python infer.py --hf-checkpoint <model> --text "..." \
 スクリプトが使っている upstream の API は次のとおりです。upstream の更新でこれらが変わると、スクリプトが動かなくなります。
 
 - `irodori_tts.codec.DACVAECodec.load(repo_id=..., device=..., normalize_db=...)`
-- `irodori_tts.codec.DACVAECodec.encode_waveform(waveform, sample_rate=..., normalize_db=..., ensure_max=...)`
-- `irodori_tts.audio_io.load_audio(path)`
-- `irodori_tts.inference_runtime.default_runtime_device()`
+- `irodori_tts.reference.encode_reference_wavs(codec, paths, normalize_db=..., ensure_max=..., max_ref_seconds=..., max_frames=...)`
+  - `infer.py --ref-wav` が内部で使う関数です。前処理とエンコードをこれに任せることで、`--ref-wav` と同じ latent になるようにしています
+- `irodori_tts.devices.default_runtime_device()`
 - 推論側の読み込み: `irodori_tts.reference.load_reference_latents()`（テストで互換性を確認）
 
 ## テスト
@@ -52,7 +52,7 @@ RUN_SCRIPTS_INTEGRATION=1 uv run --no-sync python -m unittest discover -s script
 | ファイル | 内容 |
 |---|---|
 | `test_encode_ref_latent.py` | 依存している upstream API の引数名、オプション解析、`encode_reference()` の切り詰めやエラー処理、`.pt` が推論側の読み込み関数で読めるか |
-| `test_batch_encode_ref_latents.py` | 対象ファイルの選び方、出力先の既定値、既存ファイルのスキップ / `--overwrite`、1 件失敗しても続行するか |
+| `test_batch_encode_ref_latents.py` | 対象ファイルの選び方、出力名の重複検出、出力先の既定値、既存ファイルのスキップ / `--overwrite`、1 件失敗しても続行するか、終了コード |
 | `test_integration.py` | 実際のコーデックでエンコードし、推論側で読み込めるか（`RUN_SCRIPTS_INTEGRATION=1` のときだけ実行） |
 | `scripts_test_support.py` | テスト用の合成音声（サイン波）の生成と、コーデックの代わりに使う `FakeCodec` |
 

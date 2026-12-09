@@ -16,7 +16,7 @@ import torch
 from scripts_test_support import FakeCodec, import_script, write_sine_wav
 
 from irodori_tts.codec import DACVAECodec
-from irodori_tts.reference import load_reference_latents
+from irodori_tts.reference import encode_reference_wavs, load_reference_latents
 
 encode_ref_latent = import_script("encode_ref_latent")
 
@@ -35,6 +35,11 @@ class UpstreamApiTests(unittest.TestCase):
     def test_codec_encode_waveform_accepts_the_arguments_the_scripts_pass(self) -> None:
         params = inspect.signature(DACVAECodec.encode_waveform).parameters
         for name in ("waveform", "sample_rate", "normalize_db", "ensure_max"):
+            self.assertIn(name, params)
+
+    def test_encode_reference_wavs_accepts_the_arguments_the_scripts_pass(self) -> None:
+        params = inspect.signature(encode_reference_wavs).parameters
+        for name in ("normalize_db", "ensure_max", "max_ref_seconds", "max_frames"):
             self.assertIn(name, params)
 
     def test_default_codec_repo_matches_upstream(self) -> None:
@@ -129,7 +134,7 @@ class EncodeReferenceTests(unittest.TestCase):
 
         self.assertEqual(codec.calls[0]["shape"][-1], 24000)
         self.assertEqual(len(logs), 1)
-        self.assertIn("trimming", logs[0])
+        self.assertIn("trimming", logs[0].lower())
 
     def test_short_audio_and_disabled_limit_are_not_trimmed(self) -> None:
         wav = write_sine_wav(self.tmp / "short.wav", seconds=1.0, sample_rate=16000)

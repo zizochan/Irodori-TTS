@@ -43,18 +43,35 @@ import torch
 
 from encode_ref_latent import add_encode_options, encode_reference
 from irodori_tts.codec import DACVAECodec
-from irodori_tts.inference_runtime import default_runtime_device
+from irodori_tts.devices import default_runtime_device
 
 AUDIO_EXTENSIONS = {".mp3", ".wav"}
 
 
 def find_audio_files(input_dir: Path) -> list[Path]:
-    files = [
+    return [
         p
         for p in sorted(input_dir.iterdir())
         if p.is_file() and p.suffix.lower() in AUDIO_EXTENSIONS
     ]
-    return files
+
+
+def split_duplicate_stems(audio_files: list[Path]) -> tuple[list[Path], list[Path]]:
+    """出力名 (<stem>.pt) が重なるファイルを分ける。
+
+    例えば voice.wav と voice.mp3 はどちらも voice.pt になるため、先頭の 1 つだけを
+    変換対象にし、残りは重複として返す。
+    """
+    unique: list[Path] = []
+    duplicates: list[Path] = []
+    seen: set[str] = set()
+    for path in audio_files:
+        if path.stem in seen:
+            duplicates.append(path)
+        else:
+            seen.add(path.stem)
+            unique.append(path)
+    return unique, duplicates
 
 
 def main() -> None:
@@ -91,6 +108,13 @@ def main() -> None:
         print(f"[batch_encode] {input_dir} に mp3/wav が見つかりませんでした。")
         return
 
+    audio_files, duplicates = split_duplicate_stems(audio_files)
+    failed: list[tuple[Path, str]] = []
+    for path in duplicates:
+        message = f"出力名 {path.stem}.pt が他のファイルと重なるため変換しません"
+        print(f"[batch_encode] warning: {path.name}: {message}")
+        failed.append((path, message))
+
     print(f"[batch_encode] 対象ファイル数: {len(audio_files)}")
 
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -109,7 +133,6 @@ def main() -> None:
 
     succeeded = 0
     skipped = 0
-    failed: list[tuple[Path, str]] = []
 
     for i, audio_path in enumerate(audio_files, start=1):
         output_path = output_dir / f"{audio_path.stem}.pt"
@@ -148,6 +171,7 @@ def main() -> None:
     if failed:
         for path, err in failed:
             print(f"    - {path.name}: {err}")
+        sys.exit(1)
 
 
 if __name__ == "__main__":

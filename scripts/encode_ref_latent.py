@@ -29,9 +29,9 @@ if str(_REPO_ROOT) not in sys.path:
 
 import torch
 
-from irodori_tts.audio_io import load_audio
 from irodori_tts.codec import DACVAECodec
-from irodori_tts.inference_runtime import default_runtime_device
+from irodori_tts.devices import default_runtime_device
+from irodori_tts.reference import encode_reference_wavs
 
 
 def parse_optional_float(value: str) -> float | None:
@@ -87,8 +87,8 @@ def add_encode_options(parser: argparse.ArgumentParser) -> None:
         default=None,
         help=(
             "指定した秒数で波形を先に切ってからエンコードする（infer.py の --ref-wav と同じ挙動）。"
-            "チェックポイントの推奨値に合わせたいときに指定（旧モデルは30秒）。"
-            "未指定または 0 以下なら切らない（推論時に latent 側で切られる）。"
+            "未指定または 0 以下なら切らない。その場合も推論時に、チェックポイントの上限"
+            "（記録がなければ 30 秒）を超えた分は latent 側で切られる。"
         ),
     )
 
@@ -102,24 +102,24 @@ def encode_reference(
     max_ref_seconds: float | None = None,
     log: Callable[[str], None] | None = None,
 ) -> torch.Tensor:
-    """音声ファイルを (1, T_latent, D) の CPU テンソルにエンコードする。"""
-    wav, sr = load_audio(path)  # (C, T), sample_rate
+    """音声ファイルを (1, T_latent, D) の CPU テンソルにエンコードする。
 
-    if max_ref_seconds is not None and max_ref_seconds > 0:
-        max_samples = max(1, int(max_ref_seconds * float(sr)))
-        if wav.shape[1] > max_samples:
-            if log is not None:
-                log(f"trimming {wav.shape[1] / sr:.2f}s -> {max_samples / sr:.2f}s")
-            wav = wav[:, :max_samples]
-
-    latent = codec.encode_waveform(
-        wav.unsqueeze(0),  # (1, C, T)
-        sample_rate=int(sr),
+    infer.py --ref-wav と同じ結果になるように、前処理(読み込み・切り詰め・正規化)と
+    エンコードは upstream の encode_reference_wavs() に任せる。
+    """
+    latent, messages = encode_reference_wavs(
+        codec,
+        [str(path)],
         normalize_db=normalize_db,
         ensure_max=bool(ensure_max),
-    ).cpu()
-    if latent.shape[1] == 0:
-        raise ValueError(f"reference audio から空の latent が生成されました: {path}")
+        max_ref_seconds=max_ref_seconds if max_ref_seconds is not None else 0.0,
+        max_frames=None,
+    )
+    if log is not None:
+        # info は毎回同じ内容なので出さず、切り詰めなどの warning だけを伝える。
+        for message in messages:
+            if message.startswith("warning:"):
+                log(message)
     return latent
 
 
