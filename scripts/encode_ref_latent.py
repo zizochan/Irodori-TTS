@@ -29,8 +29,8 @@ if str(_REPO_ROOT) not in sys.path:
 
 import torch
 
-from irodori_tts.codec import DACVAECodec
 from irodori_tts.audio_io import load_audio
+from irodori_tts.codec import DACVAECodec
 from irodori_tts.inference_runtime import default_runtime_device
 
 

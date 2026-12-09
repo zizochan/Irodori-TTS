@@ -1,0 +1,7 @@
+# scripts/ 用の ruff 設定。リポジトリルートの pyproject.toml の設定を引き継ぐ。
+extend = "../pyproject.toml"
+
+[lint]
+# スクリプトは sys.path にリポジトリルートを追加してから irodori_tts を import するため、
+# 「import がファイル先頭にない」(E402) は意図どおりとして除外する。
+extend-ignore = ["E402"]

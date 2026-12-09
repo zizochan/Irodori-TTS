@@ -58,6 +58,17 @@ RUN_SCRIPTS_INTEGRATION=1 uv run --no-sync python -m unittest discover -s script
 
 通常のテストではコーデックを `FakeCodec` に差し替えています。そのため upstream の API の引数名が変わった場合は、`UpstreamApiTests` で検出するようにしています。テスト用の音声はすべてその場で合成しており、実在の音声ファイルは使っていません。
 
+## フォーマッタ / リンタ
+
+upstream と同じ [ruff](https://docs.astral.sh/ruff/) の設定を使います。`scripts/ruff.toml` がルートの `pyproject.toml` の設定を引き継ぎ、`sys.path` を書き換えてから import する作りのため E402 だけを除外しています。
+
+```sh
+uvx ruff check --fix scripts
+uvx ruff format scripts
+```
+
+対象は `scripts/` に限定します。upstream のファイルは整形しません（取り込み時の差分や衝突を避けるため）。
+
 ## upstream を取り込んだあとの確認手順
 
 1. `uv sync` で依存関係を更新する（Python のバージョンが上がっている場合は `.python-version` も合わせる）
@@ -68,5 +79,6 @@ RUN_SCRIPTS_INTEGRATION=1 uv run --no-sync python -m unittest discover -s script
 ## スクリプトを変更するときのルール
 
 - 変更したらテストを実行して、すべて通ることを確認する
+- 変更したら `uvx ruff check --fix scripts` と `uvx ruff format scripts` を実行し、警告が残っていないことを確認する
 - 挙動を変えた場合や機能を追加した場合は、対応するテストも追加・更新する
 - upstream のファイルは変更しない（取り込み時の衝突を避けるため）。必要な処理はこのフォルダ内に置く

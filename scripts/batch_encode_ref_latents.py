@@ -137,10 +137,7 @@ def main() -> None:
             continue
 
         elapsed = time.time() - start
-        print(
-            f"    -> saved: {output_path.name} "
-            f"(shape={tuple(latent.shape)}, {elapsed:.2f}s)"
-        )
+        print(f"    -> saved: {output_path.name} (shape={tuple(latent.shape)}, {elapsed:.2f}s)")
         succeeded += 1
 
     print()
