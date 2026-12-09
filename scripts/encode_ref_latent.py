@@ -30,7 +30,8 @@ if str(_REPO_ROOT) not in sys.path:
 import torch
 
 from irodori_tts.codec import DACVAECodec
-from irodori_tts.inference_runtime import _load_audio, default_runtime_device
+from irodori_tts.audio_io import load_audio
+from irodori_tts.inference_runtime import default_runtime_device
 
 
 def parse_optional_float(value: str) -> float | None:
@@ -102,7 +103,7 @@ def encode_reference(
     log: Callable[[str], None] | None = None,
 ) -> torch.Tensor:
     """音声ファイルを (1, T_latent, D) の CPU テンソルにエンコードする。"""
-    wav, sr = _load_audio(path)  # (C, T), sample_rate
+    wav, sr = load_audio(path)  # (C, T), sample_rate
 
     if max_ref_seconds is not None and max_ref_seconds > 0:
         max_samples = max(1, int(max_ref_seconds * float(sr)))
